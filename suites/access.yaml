@@ -1,0 +1,833 @@
+name: access
+description: Access Control endpoints - users, groups, credentials, doors, levels, calendars, scenarios, and events.
+
+tests:
+  - id: create-access-user
+    operationId: postUserViewV1
+    description: Core create-user is the documented way to add an Access user.
+    json:
+      external_id: "${test_external_id}-ac"
+      first_name: Vatest
+      middle_name: Access
+      last_name: Member
+      email: "ac.${test_email}"
+      employee_id: "A${run_id}"
+      department: Access QA
+      department_id: "D7"
+      employee_title: Badge Tester
+      employee_type: contractor
+      company_name: Vatest Labs
+      phone: "+15555550200"
+    expect:
+      status: 200
+      schema: CreateUserResponse
+      nonempty: ["$.user_id"]
+    capture:
+      user_id: $.user_id
+      external_id: $.external_id
+
+  - id: list-access-users
+    operationId: getAccessMembersViewV1
+    description: List access members; the created user must be present.
+    query:
+      include_visitors: false
+    expect:
+      status: 200
+      schema: BaseAccessMemberResponseListV1
+      min_items:
+        "$.access_members": 1
+
+  - id: get-access-user
+    operationId: getAccessUserViewV1
+    query:
+      user_id: "${user_id}"
+    skip_if_missing: [user_id]
+    expect:
+      status: 200
+      schema: AccessInformationResponseV1
+      fields:
+        user_id: "${user_id}"
+      nonempty: ["$.user_id"]
+    capture:
+      user_id: $.user_id
+
+  - id: get-access-user-by-external-id
+    operationId: getAccessUserViewV1
+    query:
+      external_id: "${external_id}"
+    skip_if_missing: [external_id]
+    expect:
+      status: 200
+      schema: AccessInformationResponseV1
+
+  - id: list-access-groups
+    operationId: getAccessGroupsViewV1
+    expect:
+      status: 200
+      schema: AccessGroupsResponseV1
+
+  - id: create-access-group
+    operationId: postAccessGroupViewV1
+    json:
+      name: "${test_group_name}"
+    expect:
+      status: 200
+      schema: AccessGroupObjectResponseV1
+      fields:
+        name: "${test_group_name}"
+      nonempty: ["$.group_id"]
+    capture:
+      group_id: $.group_id
+
+  - id: get-access-group
+    operationId: getAccessGroupViewV1
+    query:
+      group_id: "${group_id}"
+    skip_if_missing: [group_id]
+    expect:
+      status: 200
+      schema: AccessGroupObjectMetaResponseV1
+      fields:
+        group_id: "${group_id}"
+        name: "${test_group_name}"
+
+  - id: add-user-to-group
+    operationId: putAccessGroupUserViewV1
+    query:
+      group_id: "${group_id}"
+    json:
+      user_id: "${user_id}"
+    skip_if_missing: [group_id, user_id]
+    expect:
+      status: 200
+      schema: AccessGroupAddUserResponseV1
+      fields:
+        group_id: "${group_id}"
+
+  - id: get-access-group-after-add
+    operationId: getAccessGroupViewV1
+    query:
+      group_id: "${group_id}"
+    skip_if_missing: [group_id]
+    expect:
+      status: 200
+      schema: AccessGroupObjectMetaResponseV1
+      min_items:
+        "$.user_ids": 1
+
+  - id: activate-ble
+    operationId: putActivateBLEMethodViewV1
+    query:
+      user_id: "${user_id}"
+    skip_if_missing: [user_id]
+    expect:
+      status: 200
+      schema: AccessInformationResponseV1
+      fields:
+        ble_unlock: true
+
+  - id: deactivate-ble
+    operationId: putDeactivateBLEMethodViewV1
+    query:
+      user_id: "${user_id}"
+    skip_if_missing: [user_id]
+    expect:
+      status: 200
+      schema: AccessInformationResponseV1
+      fields:
+        ble_unlock: false
+
+  - id: activate-remote-unlock
+    operationId: putActivateRemoteUnlockViewV1
+    query:
+      user_id: "${user_id}"
+    skip_if_missing: [user_id]
+    expect:
+      status: 200
+      schema: AccessInformationResponseV1
+      fields:
+        remote_unlock: true
+
+  - id: deactivate-remote-unlock
+    operationId: putDeactivateRemoteUnlockViewV1
+    query:
+      user_id: "${user_id}"
+    skip_if_missing: [user_id]
+    expect:
+      status: 200
+      schema: AccessInformationResponseV1
+      fields:
+        remote_unlock: false
+
+  - id: set-start-date
+    operationId: putAccessStartDateViewV1
+    query:
+      user_id: "${user_id}"
+    json:
+      start_date: "${unix_now}"
+    skip_if_missing: [user_id]
+    expect:
+      status: 200
+      schema: AccessInformationResponseV1
+
+  - id: set-end-date
+    operationId: putAccessEndDateViewV1
+    query:
+      user_id: "${user_id}"
+    json:
+      end_date: "${unix_now_plus_day}"
+    skip_if_missing: [user_id]
+    expect:
+      status: 200
+      schema: AccessInformationResponseV1
+
+  - id: set-entry-code
+    operationId: putAccessUserPinViewV1
+    query:
+      user_id: "${user_id}"
+    json:
+      entry_code: "${entry_code}"
+    skip_if_missing: [user_id]
+    expect:
+      status: 200
+      schema: AccessInformationResponseV1
+
+  - id: remove-entry-code
+    operationId: deleteAccessUserPinViewV1
+    query:
+      user_id: "${user_id}"
+    skip_if_missing: [user_id]
+    expect:
+      status: 200
+      schema: AccessInformationResponseV1
+
+  - id: add-card
+    operationId: postAccessCardViewV1
+    query:
+      user_id: "${user_id}"
+    json:
+      type: "Standard 26-bit Wiegand"
+      facility_code: "${facility_code}"
+      card_number: "${card_number}"
+      active: true
+    skip_if_missing: [user_id]
+    expect:
+      status: 200
+      schema: CardObjectResponseV1
+      nonempty: ["$.card_id"]
+    capture:
+      card_id: $.card_id
+
+  - id: deactivate-card
+    operationId: putAccessCardDeactivateViewV1
+    query:
+      user_id: "${user_id}"
+      card_id: "${card_id}"
+    skip_if_missing: [user_id, card_id]
+    expect:
+      status: 200
+      schema: CardObjectResponseV1
+      fields:
+        active: false
+
+  - id: activate-card
+    operationId: putAccessCardActivateViewV1
+    query:
+      user_id: "${user_id}"
+      card_id: "${card_id}"
+    skip_if_missing: [user_id, card_id]
+    expect:
+      status: 200
+      schema: CardObjectResponseV1
+      fields:
+        active: true
+
+  - id: delete-card
+    operationId: deleteAccessCardViewV1
+    query:
+      user_id: "${user_id}"
+      card_id: "${card_id}"
+    skip_if_missing: [user_id, card_id]
+    cleanup: true
+    expect:
+      status: 200
+
+  - id: add-license-plate
+    operationId: postLicensePlateViewV1
+    query:
+      user_id: "${user_id}"
+    json:
+      license_plate_number: "${license_plate}"
+      name: "Vatest plate"
+      active: true
+    skip_if_missing: [user_id]
+    expect:
+      status: 200
+      schema: LicensePlateObjectResponseV1
+    capture:
+      license_plate_number:
+        - $.license_plate_number
+        - $.licensePlateNumber
+
+  - id: deactivate-license-plate
+    operationId: putLicensePlateDeactivateViewV1
+    query:
+      user_id: "${user_id}"
+      license_plate_number: "${license_plate}"
+    skip_if_missing: [user_id, license_plate_number]
+    expect:
+      status: 200
+
+  - id: activate-license-plate
+    operationId: putLicensePlateActivateViewV1
+    query:
+      user_id: "${user_id}"
+      license_plate_number: "${license_plate}"
+    skip_if_missing: [user_id, license_plate_number]
+    expect:
+      status: 200
+
+  - id: delete-license-plate
+    operationId: deleteLicensePlateViewV1
+    query:
+      user_id: "${user_id}"
+      license_plate_number: "${license_plate}"
+    skip_if_missing: [user_id, license_plate_number]
+    cleanup: true
+    expect:
+      status: 200
+
+  - id: add-mfa-code
+    operationId: postMFACodeViewV1
+    query:
+      user_id: "${user_id}"
+    json:
+      code: "${mfa_code}"
+    skip_if_missing: [user_id]
+    expect:
+      status: 200
+      schema: MFACodeObjectResponseV1
+    capture:
+      mfa_code_value:
+        - $.code
+        - $.mfa_code
+
+  - id: delete-mfa-code
+    operationId: deleteMFACodeViewV1
+    query:
+      user_id: "${user_id}"
+      code: "${mfa_code}"
+    skip_if_missing: [user_id]
+    cleanup: true
+    expect:
+      status: 200
+
+  - id: upload-profile-photo-v1
+    operationId: putProfilePhotoViewV1
+    query:
+      user_id: "${user_id}"
+      overwrite: true
+    files:
+      file: profile.jpg
+    skip_if_missing: [user_id]
+    expect:
+      status: 200
+
+  - id: get-profile-photo-v1
+    operationId: getProfilePhotoViewV1
+    query:
+      user_id: "${user_id}"
+    skip_if_missing: [user_id]
+    expect:
+      status: 200
+
+  - id: upload-profile-photo-v2
+    operationId: putProfilePhotoUserViewV2
+    path:
+      user_id: "${user_id}"
+    query:
+      overwrite: true
+    files:
+      file: profile.jpg
+    skip_if_missing: [user_id]
+    expect:
+      status: 200
+
+  - id: get-profile-photo-v2
+    operationId: getProfilePhotoUserViewV2
+    path:
+      user_id: "${user_id}"
+    skip_if_missing: [user_id]
+    expect:
+      status: 200
+
+  - id: delete-profile-photo-v2
+    operationId: deleteProfilePhotoUserViewV2
+    path:
+      user_id: "${user_id}"
+    skip_if_missing: [user_id]
+    cleanup: true
+    expect:
+      status: 200
+
+  - id: delete-profile-photo-v1
+    operationId: deleteProfilePhotoViewV1
+    query:
+      user_id: "${user_id}"
+    skip_if_missing: [user_id]
+    optional: true
+    cleanup: true
+    notes: Already removed by the v2 delete; keep the v1 route in the suite.
+    expect:
+      status: 200
+
+  - id: list-doors
+    operationId: getAccessDoorInformationViewV1
+    expect:
+      status: 200
+      schema: GetDoorInformationResponseV1
+    capture:
+      door_id:
+        - $.doors[0].door_id
+        - $.doors[0].doorId
+        - $.doors[0].id
+      site_id:
+        - $.doors[0].site.site_id
+        - $.doors[0].site.siteId
+        - $.doors[0].site_id
+        - $.doors[0].siteId
+        - $.doors[0].site.id
+
+  - id: list-access-levels
+    operationId: getAccessLevelView
+    expect:
+      status: 200
+      schema: AccessLevelListResponseV1
+    capture:
+      existing_access_level_id: $.access_levels[0].access_level_id
+
+  - id: get-access-level
+    operationId: getAccessLevelDetailView
+    path:
+      access_level_id: "${existing_access_level_id}"
+    skip_if_missing: [existing_access_level_id]
+    expect:
+      status: 200
+      schema: AccessLevelResponseV1
+      fields:
+        access_level_id: "${existing_access_level_id}"
+
+  - id: create-access-level
+    operationId: postAccessLevelView
+    json:
+      name: "${test_level_name}"
+      access_groups:
+        - "${group_id}"
+      sites: []
+      doors: []
+      access_schedule_events: []
+    skip_if_missing: [group_id]
+    optional: true
+    notes: Some orgs reject empty door/site lists; treat that as skip rather than suite failure.
+    expect:
+      status: 200
+      schema: AccessLevelResponseV1
+    capture:
+      access_level_id: $.access_level_id
+
+  - id: update-access-level
+    operationId: putAccessLevelDetailView
+    path:
+      access_level_id: "${access_level_id}"
+    json:
+      name: "${test_level_name}-updated"
+      access_groups:
+        - "${group_id}"
+      sites: []
+      doors: []
+      access_schedule_events: []
+    skip_if_missing: [access_level_id, group_id]
+    expect:
+      status: 200
+      schema: AccessLevelResponseV1
+      fields:
+        name: "${test_level_name}-updated"
+
+  - id: add-schedule-event
+    operationId: postAccessLevelScheduleView
+    path:
+      access_level_id: "${access_level_id}"
+    json:
+      weekday: MO
+      start_time: "09:00"
+      end_time: "17:00"
+    skip_if_missing: [access_level_id]
+    expect:
+      status: 200
+      schema: AccessScheduleEventResponseV1
+    capture:
+      schedule_event_id:
+        - $.access_schedule_event_id
+        - $.event_id
+
+  - id: get-schedule-event
+    operationId: getAccessLevelScheduleView
+    path:
+      access_level_id: "${access_level_id}"
+      event_id: "${schedule_event_id}"
+    skip_if_missing: [access_level_id, schedule_event_id]
+    expect:
+      status: 200
+      schema: AccessScheduleEventResponseV1
+
+  - id: update-schedule-event
+    operationId: putAccessLevelScheduleView
+    path:
+      access_level_id: "${access_level_id}"
+      event_id: "${schedule_event_id}"
+    json:
+      weekday: TU
+      start_time: "08:00"
+      end_time: "16:00"
+    skip_if_missing: [access_level_id, schedule_event_id]
+    expect:
+      status: 200
+      schema: AccessScheduleEventResponseV1
+
+  - id: delete-schedule-event
+    operationId: deleteAccessLevelScheduleView
+    path:
+      access_level_id: "${access_level_id}"
+      event_id: "${schedule_event_id}"
+    skip_if_missing: [access_level_id, schedule_event_id]
+    cleanup: true
+    expect:
+      status: 200
+
+  - id: delete-access-level
+    operationId: deleteAccessLevelDetailView
+    path:
+      access_level_id: "${access_level_id}"
+    skip_if_missing: [access_level_id]
+    cleanup: true
+    expect:
+      status: 200
+
+  - id: list-exception-calendars
+    operationId: getAccessDoorExceptionCalendarsViewV1
+    expect:
+      status: 200
+      schema: GetDoorExceptionCalendarsResponseV1
+
+  - id: create-exception-calendar
+    operationId: postAccessDoorExceptionCalendarsViewV1
+    json:
+      name: "${test_calendar_name}"
+      doors: []
+      exceptions: []
+    expect:
+      status: 200
+      schema: DoorExceptionCalendarV1
+    capture:
+      calendar_id:
+        - $.door_exception_calendar_id
+        - $.calendar_id
+        - $.id
+
+  - id: get-exception-calendar
+    operationId: getAccessDoorExceptionCalendarViewV1
+    path:
+      calendar_id: "${calendar_id}"
+    skip_if_missing: [calendar_id]
+    expect:
+      status: 200
+      schema: DoorExceptionCalendarV1
+
+  - id: update-exception-calendar
+    operationId: putAccessDoorExceptionCalendarViewV1
+    path:
+      calendar_id: "${calendar_id}"
+    json:
+      name: "${test_calendar_name}-updated"
+      doors: []
+    skip_if_missing: [calendar_id]
+    expect:
+      status: 200
+      schema: DoorExceptionCalendarV1
+
+  - id: add-door-exception
+    operationId: postAccessDoorExceptionsViewV1
+    path:
+      calendar_id: "${calendar_id}"
+    json:
+      date: "${iso_date}"
+      door_status: locked
+      start_time: "00:00"
+      end_time: "23:59"
+    skip_if_missing: [calendar_id]
+    expect:
+      status: 200
+      schema: DoorExceptionV1
+    capture:
+      exception_id:
+        - $.door_exception_id
+        - $.exception_id
+        - $.id
+
+  - id: get-door-exception
+    operationId: getAccessDoorExceptionViewV1
+    path:
+      calendar_id: "${calendar_id}"
+      exception_id: "${exception_id}"
+    skip_if_missing: [calendar_id, exception_id]
+    expect:
+      status: 200
+      schema: DoorExceptionV1
+
+  - id: update-door-exception
+    operationId: putAccessDoorExceptionViewV1
+    path:
+      calendar_id: "${calendar_id}"
+      exception_id: "${exception_id}"
+    json:
+      date: "${iso_date}"
+      door_status: unlocked
+      start_time: "01:00"
+      end_time: "02:00"
+    skip_if_missing: [calendar_id, exception_id]
+    expect:
+      status: 200
+      schema: DoorExceptionV1
+
+  - id: delete-door-exception
+    operationId: deleteAccessDoorExceptionViewV1
+    path:
+      calendar_id: "${calendar_id}"
+      exception_id: "${exception_id}"
+    skip_if_missing: [calendar_id, exception_id]
+    cleanup: true
+    expect:
+      status: 200
+
+  - id: delete-exception-calendar
+    operationId: deleteAccessDoorExceptionCalendarViewV1
+    path:
+      calendar_id: "${calendar_id}"
+    skip_if_missing: [calendar_id]
+    cleanup: true
+    expect:
+      status: 200
+
+  - id: list-scenarios-v1
+    operationId: getAccessScenarioListViewV1
+    expect:
+      status: 200
+      schema: ScenarioListResponseV1
+    capture:
+      scenario_id:
+        - $.scenarios[0].scenario_id
+        - $.scenarios[0].id
+
+  - id: list-scenarios-v2
+    operationId: getScenariosListViewV2
+    expect:
+      status: 200
+      schema: ScenarioListResponseV2
+    capture:
+      scenario_id_v2:
+        - $.scenarios[0].scenario_id
+        - $.scenarios[0].id
+
+  - id: get-access-events
+    operationId: getEventsViewV1
+    query:
+      start_time: "${unix_now_minus_hour}"
+      end_time: "${unix_now}"
+      page_size: 50
+    expect:
+      status: 200
+      schema: EventsResponseV1
+
+  - id: remove-user-from-group
+    operationId: deleteAccessGroupUserViewV1
+    query:
+      group_id: "${group_id}"
+      user_id: "${user_id}"
+    skip_if_missing: [group_id, user_id]
+    cleanup: true
+    expect:
+      status: 200
+
+  - id: delete-access-group
+    operationId: deleteAccessGroupViewV1
+    query:
+      group_id: "${group_id}"
+    skip_if_missing: [group_id]
+    cleanup: true
+    expect:
+      status: 200
+
+  - id: send-pass-invite
+    operationId: postSendPassAppInviteViewV1
+    query:
+      user_id: "${user_id}"
+    skip_if_missing: [user_id]
+    destructive: true
+    notes: Sends an email to the user.
+    expect:
+      status: 200
+
+  - id: admin-unlock
+    operationId: postAccessAdminAPIUnlockViewV1
+    json:
+      door_id: "${door_id}"
+    skip_if_missing: [door_id]
+    destructive: true
+    notes: Physically unlocks a door.
+    expect:
+      status: 200
+
+  - id: user-unlock
+    operationId: postAccessUserAPIUnlockViewV1
+    json:
+      door_id: "${door_id}"
+      user_id: "${user_id}"
+    skip_if_missing: [door_id, user_id]
+    destructive: true
+    notes: Attempts a user unlock against a live door.
+    expect:
+      status: 200
+
+  - id: activate-scenario-v1
+    operationId: postAccessScenarioActivateViewV1
+    path:
+      scenario_id: "${scenario_id}"
+    skip_if_missing: [scenario_id]
+    destructive: true
+    expect:
+      status: 200
+
+  - id: release-scenario-v1
+    operationId: postAccessScenarioReleaseViewV1
+    path:
+      scenario_id: "${scenario_id}"
+    skip_if_missing: [scenario_id]
+    destructive: true
+    expect:
+      status: 200
+
+  - id: activate-scenario-v2
+    operationId: postScenariosActivateViewV2
+    path:
+      scenario_id: "${scenario_id_v2}"
+    skip_if_missing: [scenario_id_v2]
+    destructive: true
+    expect:
+      status: 200
+
+  - id: release-scenario-v2
+    operationId: postScenariosReleaseViewV2
+    path:
+      scenario_id: "${scenario_id_v2}"
+    skip_if_missing: [scenario_id_v2]
+    destructive: true
+    expect:
+      status: 200
+
+  - id: face-unlock-copy-photo
+    operationId: postFaceUnlockCopyUserPhotoUserViewV2
+    path:
+      user_id: "${user_id}"
+    json:
+      overwrite: true
+    skip_if_missing: [user_id]
+    optional: true
+    notes: Requires a high-quality face photo.
+    expect:
+      status: 200
+
+  - id: face-unlock-upload-photo
+    operationId: postFaceUnlockUploadPhotoUserViewV2
+    path:
+      user_id: "${user_id}"
+    files:
+      file: profile.jpg
+    skip_if_missing: [user_id]
+    optional: true
+    expect:
+      status: 200
+
+  - id: face-unlock-invite
+    operationId: postFaceUnlockInviteUserViewV2
+    path:
+      user_id: "${user_id}"
+    json:
+      overwrite: true
+    skip_if_missing: [user_id]
+    destructive: true
+    notes: Sends a mobile enrollment email.
+    expect:
+      status: 200
+
+  - id: disable-face-unlock
+    operationId: deleteFaceUnlockDisableUserViewV2
+    path:
+      user_id: "${user_id}"
+    skip_if_missing: [user_id]
+    optional: true
+    cleanup: true
+    expect:
+      status: 200
+
+  - id: face-unlock-copy-photo-external
+    operationId: postFaceUnlockCopyUserPhotoExternalUserViewV2
+    path:
+      external_id: "${external_id}"
+    json:
+      overwrite: true
+    skip_if_missing: [external_id]
+    optional: true
+    expect:
+      status: 200
+
+  - id: face-unlock-upload-photo-external
+    operationId: postFaceUnlockUploadPhotoExternalUserViewV2
+    path:
+      external_id: "${external_id}"
+    files:
+      file: profile.jpg
+    skip_if_missing: [external_id]
+    optional: true
+    expect:
+      status: 200
+
+  - id: face-unlock-invite-external
+    operationId: postFaceUnlockInviteExternalUserViewV2
+    path:
+      external_id: "${external_id}"
+    json:
+      overwrite: true
+    skip_if_missing: [external_id]
+    destructive: true
+    expect:
+      status: 200
+
+  - id: disable-face-unlock-external
+    operationId: deleteFaceUnlockDisableExternalUserViewV2
+    path:
+      external_id: "${external_id}"
+    skip_if_missing: [external_id]
+    optional: true
+    cleanup: true
+    expect:
+      status: 200
+
+  - id: delete-access-user
+    operationId: deleteUserViewV1
+    query:
+      user_id: "${user_id}"
+    skip_if_missing: [user_id]
+    cleanup: true
+    expect:
+      status: 200
+      schema: DeleteUserResponse

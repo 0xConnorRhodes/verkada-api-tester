@@ -1,0 +1,132 @@
+name: core
+description: Core API - token, users, and audit logs.
+
+tests:
+  - id: get-api-token
+    operationId: postLoginApiKeyViewV2
+    description: Exchange the API key for a 30-minute token.
+    expect:
+      status: 200
+      schema: ApiLoginToken
+      nonempty: ["$.token"]
+    capture:
+      token: $.token
+
+  - id: create-user
+    operationId: postUserViewV1
+    description: Create a Core user with every documented field populated.
+    json:
+      external_id: "${test_external_id}"
+      first_name: Vatest
+      middle_name: Q
+      last_name: Probe
+      email: "${test_email}"
+      employee_id: "E${run_id}"
+      department: QA
+      department_id: "D42"
+      employee_title: Tester
+      employee_type: contractor
+      company_name: Vatest Labs
+      phone: "+15555550100"
+    expect:
+      status: 200
+      schema: CreateUserResponse
+      fields:
+        first_name: Vatest
+        last_name: Probe
+        middle_name: Q
+        email: "${test_email}"
+        external_id: "${test_external_id}"
+        employee_id: "E${run_id}"
+        department: QA
+        department_id: "D42"
+        employee_title: Tester
+        employee_type: contractor
+        company_name: Vatest Labs
+      nonempty: ["$.user_id"]
+    capture:
+      user_id: $.user_id
+      external_id: $.external_id
+      employee_id: $.employee_id
+
+  - id: get-user-by-id
+    operationId: getUserViewV1
+    description: Fetch the created user by Verkada user_id.
+    query:
+      user_id: "${user_id}"
+    skip_if_missing: [user_id]
+    expect:
+      status: 200
+      schema: GetUserResponse
+      fields:
+        user_id: "${user_id}"
+        first_name: Vatest
+        last_name: Probe
+        email: "${test_email}"
+        external_id: "${test_external_id}"
+
+  - id: get-user-by-external-id
+    operationId: getUserViewV1
+    description: Fetch the created user by external_id.
+    query:
+      external_id: "${external_id}"
+    skip_if_missing: [external_id]
+    expect:
+      status: 200
+      schema: GetUserResponse
+      fields:
+        user_id: "${user_id}"
+        external_id: "${external_id}"
+
+  - id: update-user
+    operationId: putUserViewV1
+    description: Update mutable Core user fields and confirm they round-trip.
+    query:
+      user_id: "${user_id}"
+    json:
+      department: Security
+      employee_title: Auditor
+      phone: "+15555550101"
+    skip_if_missing: [user_id]
+    expect:
+      status: 200
+      schema: UpdateUserResponse
+      fields:
+        user_id: "${user_id}"
+        department: Security
+        employee_title: Auditor
+
+  - id: get-user-after-update
+    operationId: getUserViewV1
+    query:
+      user_id: "${user_id}"
+    skip_if_missing: [user_id]
+    expect:
+      status: 200
+      schema: GetUserResponse
+      fields:
+        department: Security
+        employee_title: Auditor
+        first_name: Vatest
+
+  - id: get-audit-log
+    operationId: getAuditLogsViewV1
+    description: Audit logs return the documented envelope even when the window is empty.
+    query:
+      start_time: "${unix_now_minus_hour}"
+      end_time: "${unix_now}"
+      page_size: 50
+    expect:
+      status: 200
+      schema: AuditLogResponseV1
+
+  - id: delete-user
+    operationId: deleteUserViewV1
+    description: Delete the Core user created for this suite.
+    query:
+      user_id: "${user_id}"
+    skip_if_missing: [user_id]
+    cleanup: true
+    expect:
+      status: 200
+      schema: DeleteUserResponse
