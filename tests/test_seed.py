@@ -30,3 +30,27 @@ def test_random_users_are_deterministic_per_index():
     assert first == second
     assert first["external_id"] != other["external_id"]
     assert first["external_id"].startswith("vatest-bulk-run-0003")
+
+
+def test_seed_uses_pykada_core_client(monkeypatch):
+    from verkada_api_test.config import resolve_target
+    from verkada_api_test import seed as seed_mod
+
+    created_payloads = []
+
+    class FakeClient:
+        def create_user(self, **payload):
+            created_payloads.append(payload)
+            return {"user_id": "u1", **payload}
+
+    monkeypatch.setattr(seed_mod, "_core_client", lambda api_key, target: FakeClient())
+    users = seed_mod.seed_access_users(
+        "key",
+        count=2,
+        prefix="vatest-bulk",
+        target=resolve_target(region="gov"),
+        pause_seconds=0,
+    )
+    assert len(users) == 2
+    assert created_payloads[0]["external_id"].endswith("0001")
+    assert set(created_payloads[0]) == CREATE_USER_FIELDS

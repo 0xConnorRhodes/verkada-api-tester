@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import builtins
 import random
 import time
 from typing import Any
@@ -61,69 +62,72 @@ def seed_access_users(
     target: ApiTarget | None = None,
     region: str | None = None,
     base_url: str | None = None,
-    pause_seconds: float = 0.25,
+    pause_seconds: float = 0.22,
 ) -> list[dict[str, Any]]:
-    """Create ``count`` Core/Access users using pykada's request manager.
+    """Create ``count`` Core/Access users using pykada's CoreCommandClient.
 
     Creating a Core user is the documented way to add an Access user; the
     new identity then appears in GET /access/v1/access_users.
     """
     target = target or resolve_target(region=region, base_url=base_url)
-    manager = _request_manager(api_key, target)
+    client = _core_client(api_key, target)
     run_id = time.strftime("%Y%m%d%H%M%S")
     created: list[dict[str, Any]] = []
-    for index in range(1, count + 1):
-        payload = random_user(index, prefix, run_id)
-        response = _create_user(manager, target.base_url, payload)
-        created.append(response)
-        if index % 50 == 0:
-            print(f"Created {index}/{count} users")
-        time.sleep(pause_seconds)
+    errors: list[str] = []
+    with _suppress_pykada_auth_prints():
+        for index in range(1, count + 1):
+            payload = random_user(index, prefix, run_id)
+            try:
+                response = client.create_user(**payload)
+            except Exception as exc:
+                errors.append(f"{payload['external_id']}: {exc}")
+                time.sleep(pause_seconds)
+                continue
+            if not isinstance(response, dict):
+                errors.append(f"{payload['external_id']}: unexpected response {response!r}")
+            else:
+                created.append(response)
+            if index % 50 == 0:
+                print(f"Created {len(created)}/{count} users ({len(errors)} errors)")
+            time.sleep(pause_seconds)
+    if errors and not created:
+        raise RuntimeError("No users created. First errors:\n" + "\n".join(errors[:5]))
+    if errors:
+        print(f"{len(errors)} create calls failed. First: {errors[0]}")
     return created
 
 
-def _request_manager(api_key: str, target: ApiTarget):
+def _core_client(api_key: str, target: ApiTarget):
     try:
-        from pykada.verkada_requests import RequestManager
+        from pykada.api_tokens import VerkadaTokenManager
+        from pykada.core_command import CoreCommandClient
+        import pykada.core_command as core_command
     except ImportError as exc:
         raise RuntimeError(
             "pykada is required for seed-users. Install with: uv sync --extra seed"
         ) from exc
 
-    kwargs: dict[str, Any] = {
-        "api_key": api_key,
-        "timeout_seconds": 30,
-        "max_retries": 5,
-        "backoff_factor": 0.5,
-        "retry_delay_seconds": 1,
-    }
-    manager = RequestManager(**kwargs)
-    _point_manager_at_target(manager, target)
-    return manager
+    core_command.COMMAND_USER_ENDPOINT = f"{target.base_url}/core/v1/user"
+    token_manager = VerkadaTokenManager(
+        api_key=api_key,
+        token_url=f"{target.base_url}/token",
+    )
+    return CoreCommandClient(token_manager=token_manager)
 
 
-def _point_manager_at_target(manager: Any, target: ApiTarget) -> None:
-    """Best-effort override so GovCloud/base URL selection still applies."""
-    for attr in ("base_url", "api_base_url", "host", "url"):
-        if hasattr(manager, attr):
-            try:
-                setattr(manager, attr, target.base_url)
-            except Exception:
-                pass
-    if hasattr(manager, "region"):
-        try:
-            setattr(manager, "region", target.region)
-        except Exception:
-            pass
+class _suppress_pykada_auth_prints:
+    """pykada prints request headers (including the auth token) on every call."""
 
+    def __enter__(self) -> _suppress_pykada_auth_prints:
+        self._original = builtins.print
 
-def _create_user(manager: Any, base_url: str, payload: dict[str, str]) -> dict[str, Any]:
-    url = f"{base_url.rstrip('/')}/core/v1/user"
-    response = manager.post(url=url, json=payload)
-    if getattr(response, "status_code", 200) not in (200, 201):
-        body = getattr(response, "text", response)
-        raise RuntimeError(f"Create user failed ({getattr(response, 'status_code', '?')}): {body}")
-    data = response.json() if hasattr(response, "json") else response
-    if not isinstance(data, dict):
-        raise RuntimeError(f"Unexpected create-user response: {data!r}")
-    return data
+        def filtered(*args: object, **kwargs: object) -> None:
+            if args and isinstance(args[0], dict) and "x-verkada-auth" in args[0]:
+                return
+            self._original(*args, **kwargs)
+
+        builtins.print = filtered  # type: ignore[assignment]
+        return self
+
+    def __exit__(self, *exc: object) -> None:
+        builtins.print = self._original
