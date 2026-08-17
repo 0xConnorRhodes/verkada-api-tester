@@ -1,0 +1,39 @@
+[project]
+name = "verkada-api-test"
+version = "0.1.0"
+description = "Declarative functional tests for the Verkada public API, including commercial and GovCloud deployments."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "httpx>=0.28",
+    "pyyaml>=6.0",
+    "click>=8.1",
+]
+
+[project.optional-dependencies]
+seed = [
+    "pykada==1.0.3",
+]
+
+[project.scripts]
+verkada-api-test = "verkada_api_test.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0",
+    "respx>=0.22",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q -m 'not live'"
+markers = [
+    "live: tests that call the real Verkada API (need VERKADA_API_KEY)",
+]
+
+[tool.uv]
+package = true
