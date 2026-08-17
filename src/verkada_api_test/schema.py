@@ -123,6 +123,8 @@ def _validate_object(
     for name, child_schema in properties.items():
         if name not in value:
             continue
+        if value[name] is None and name not in required:
+            continue
         issues.extend(
             _validate(spec, child_schema, value[name], f"{path}.{name}", strict_additional)
         )

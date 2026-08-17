@@ -31,7 +31,13 @@ def test_user_list_schema_rejects_bad_member(spec: OpenApiSpec):
         )
 
 
-def test_extra_fields_are_allowed_by_default(spec: OpenApiSpec):
+def test_optional_null_fields_are_allowed(spec: OpenApiSpec):
+    validate_schema(
+        spec,
+        "AuditLogResponseV1",
+        {"audit_logs": [], "next_page_token": None},
+    )
+
     validate_schema(
         spec,
         "ApiLoginToken",

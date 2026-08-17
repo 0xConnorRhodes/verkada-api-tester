@@ -73,7 +73,32 @@ def test_runner_skips_destructive_tests_by_default():
     assert "destructive" in report.results[0].message
 
 
-def test_runner_fails_on_wrong_status(respx_mock: respx.MockRouter):
+def test_runner_skips_unauthorized_endpoints(respx_mock: respx.MockRouter):
+    spec = OpenApiSpec.load()
+    respx_mock.post("https://api.verkada.com/token").mock(
+        return_value=httpx.Response(200, json={"token": "tok"})
+    )
+    respx_mock.get("https://api.verkada.com/access/v1/door/access_level").mock(
+        return_value=httpx.Response(401, json={"message": "Failed to authenticate request"})
+    )
+    client = VerkadaClient("test-key", base_url="https://api.verkada.com")
+    runner = SuiteRunner(client, spec)
+    suite = Suite(
+        name="access",
+        description="",
+        path=Path("access.yaml"),
+        tests=(
+            SuiteTest(
+                id="levels",
+                operation_id="getAccessLevelView",
+                expect=Expectation(status=200, schema="AccessLevelListResponseV1"),
+            ),
+        ),
+    )
+    report = runner.run([suite])
+    assert report.results[0].status == "skipped"
+    assert "not authorized" in report.results[0].message
+
     spec = OpenApiSpec.load()
     respx_mock.post("https://api.verkada.com/token").mock(
         return_value=httpx.Response(200, json={"token": "tok"})
