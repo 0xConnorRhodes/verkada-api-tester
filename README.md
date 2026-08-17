@@ -92,7 +92,7 @@ The OpenAPI document is vendored at `specs/openapi.json` (fetched from `https://
 
 ## Seed a large org, then retest
 
-After the suites pass on an empty-ish org, you can create 1,000 random Access users (every Core create-user field populated) with [pykada](https://pypi.org/project/pykada/1.0.3/):
+After the suites pass on an empty-ish org, you can create 1,000 random Access users (every Core create-user field populated) with [pykada](https://pypi.org/project/pykada/1.1.3/):
 
 ```bash
 uv sync --extra seed --group dev
