@@ -6,7 +6,7 @@ import os
 
 import pytest
 
-from verkada_api_test.client import VerkadaClient
+from verkada_api_test.client import VerkadaClient, discover_target
 from verkada_api_test.config import resolve_target
 from verkada_api_test.runner import SuiteRunner
 from verkada_api_test.spec import OpenApiSpec
@@ -28,10 +28,13 @@ def test_live_core_and_access_suites(api_key: str) -> None:
     suites = load_suites(["core", "access"])
     for suite in suites:
         assert_suite_matches_spec(suite, spec)
-    target = resolve_target(
-        region=os.environ.get("VERKADA_REGION"),
-        base_url=os.environ.get("VERKADA_BASE_URL"),
-    )
+    if os.environ.get("VERKADA_REGION") or os.environ.get("VERKADA_BASE_URL"):
+        target = resolve_target(
+            region=os.environ.get("VERKADA_REGION"),
+            base_url=os.environ.get("VERKADA_BASE_URL"),
+        )
+    else:
+        target = discover_target(api_key)
     with VerkadaClient(api_key, target=target) as client:
         report = SuiteRunner(client, spec).run(suites)
     failed = [result for result in report.results if result.failed]

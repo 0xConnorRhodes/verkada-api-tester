@@ -10,7 +10,12 @@ from typing import Any
 
 import httpx
 
-from verkada_api_test.config import ApiTarget, resolve_target
+from verkada_api_test.config import (
+    REGION_PROBE_ORDER,
+    REGIONS,
+    ApiTarget,
+    resolve_target,
+)
 
 TOKEN_PATH = "/token"
 DEFAULT_TIMEOUT = 30.0
@@ -177,6 +182,30 @@ class VerkadaClient:
         if self._token and (time.monotonic() - self._token_fetched_at) < 25 * 60:
             return self._token
         return self.login()
+
+
+def discover_target(api_key: str, *, timeout: float = 10.0) -> ApiTarget:
+    """POST /token against known regions until one accepts the key."""
+    failures: list[str] = []
+    for name in REGION_PROBE_ORDER:
+        base_url = REGIONS[name]
+        try:
+            response = httpx.post(
+                f"{base_url}/token",
+                headers={"accept": "application/json", "x-api-key": api_key},
+                timeout=timeout,
+            )
+        except httpx.HTTPError as exc:
+            failures.append(f"{name}: {exc}")
+            continue
+        if response.status_code == 200:
+            data = response.json() if response.content else {}
+            if isinstance(data, dict) and data.get("token"):
+                return ApiTarget(region=name, base_url=base_url)
+        failures.append(f"{name}: HTTP {response.status_code}")
+    raise VerkadaApiError(
+        "API key was not accepted by any known region. Tried: " + "; ".join(failures)
+    )
 
 
 def _clean_params(params: Mapping[str, Any] | None) -> dict[str, Any] | None:

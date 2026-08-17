@@ -32,6 +32,20 @@ def test_authenticated_request_uses_token_and_retries_429():
     assert calls["n"] == 2
 
 
+def test_discover_target_picks_gov_when_commercial_rejects(respx_mock):
+    from verkada_api_test.client import discover_target
+
+    respx_mock.post("https://api.verkada.com/token").mock(
+        return_value=httpx.Response(409, json={"message": "Authentication error"})
+    )
+    respx_mock.post("https://api.verkadagov.com/token").mock(
+        return_value=httpx.Response(200, json={"token": "gov-tok"})
+    )
+    target = discover_target("secret")
+    assert target.region == "gov"
+    assert target.is_gov
+
+
 def test_login_error_includes_status():
     def handler(request: httpx.Request) -> httpx.Response:
         return httpx.Response(401, json={"message": "nope"})

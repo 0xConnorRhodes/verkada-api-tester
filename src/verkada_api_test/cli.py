@@ -9,7 +9,7 @@ from pathlib import Path
 
 import click
 
-from verkada_api_test.client import VerkadaClient
+from verkada_api_test.client import VerkadaClient, discover_target
 from verkada_api_test.config import REGIONS, resolve_target
 from verkada_api_test.runner import RunReport, SuiteRunner
 from verkada_api_test.spec import OpenApiSpec
@@ -90,7 +90,11 @@ def run_suites(
     for suite in suites:
         assert_suite_matches_spec(suite, spec)
 
-    target = resolve_target(region=region, base_url=base_url)
+    if region or base_url:
+        target = resolve_target(region=region, base_url=base_url)
+    else:
+        click.echo("Discovering API region from the key...")
+        target = discover_target(api_key)
     click.echo(f"Target: {target.base_url} ({target.region})")
     click.echo(f"Suites: {', '.join(suite.name for suite in suites)}")
 
@@ -164,7 +168,12 @@ def seed_users(
 ) -> None:
     from verkada_api_test.seed import seed_access_users
 
-    target = resolve_target(region=region, base_url=base_url)
+    if region or base_url:
+        target = resolve_target(region=region, base_url=base_url)
+    else:
+        click.echo("Discovering API region from the key...")
+        target = discover_target(api_key)
+    click.echo(f"Target: {target.base_url} ({target.region})")
     created = seed_access_users(
         api_key,
         count=count,

@@ -112,4 +112,4 @@ Users are tagged with external IDs like `vatest-bulk-<timestamp>-0001` so they a
 | `au` | `https://api.au.verkada.com` |
 | `gov` | `https://api.verkadagov.com` |
 
-`--base-url` overrides `--region`.
+If `--region` and `--base-url` are omitted, the CLI probes commercial and GovCloud token endpoints until the key is accepted.

@@ -15,6 +15,7 @@ REGIONS: dict[str, str] = {
 DEFAULT_REGION = "us"
 DEFAULT_BASE_URL = REGIONS[DEFAULT_REGION]
 GOV_BASE_URL = REGIONS["gov"]
+REGION_PROBE_ORDER = ("us", "gov", "eu", "au", "us-oh")
 
 
 @dataclass(frozen=True)
