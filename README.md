@@ -73,7 +73,8 @@ tests:
 Useful keys:
 
 - `query`, `path`, `json`, `files` - request inputs. `${variable}` is interpolated.
-- `expect.status` / `expect.schema` / `expect.fields` / `expect.nonempty` / `expect.min_items`
+- `expect.status` / `expect.schema` / `expect.fields` / `expect.nonempty` / `expect.min_items`. `expect.status` also takes a list, for operations that document more than one success status, such as `status: [200, 201]`.
+- A `GET` that expects success and returns 404 is retried for a few seconds, because a just-created user can lag on the access-user read endpoints.
 - `capture` - JSON paths (`$.user_id` or a list of fallbacks) stored for later tests
 - `skip_if_missing` - skip when a captured value is absent (for example no doors in the org)
 - `destructive` - skipped unless `--include-destructive`

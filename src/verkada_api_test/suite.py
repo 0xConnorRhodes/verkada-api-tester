@@ -15,12 +15,22 @@ DEFAULT_SUITES_DIR = PACKAGE_ROOT / "suites"
 
 @dataclass(frozen=True)
 class Expectation:
-    status: int = 200
+    # One status, or several when the API documents more than one success
+    # status for an operation (for example 200 or 201, 200 or 204).
+    status: int | tuple[int, ...] = 200
     schema: str | None = None
     fields: dict[str, Any] = field(default_factory=dict)
     nonempty: tuple[str, ...] = ()
     min_items: dict[str, int] = field(default_factory=dict)
     allow_empty: bool = True
+
+    def __post_init__(self) -> None:
+        statuses = (self.status,) if isinstance(self.status, int) else tuple(self.status)
+        object.__setattr__(self, "status", tuple(int(code) for code in statuses))
+
+    @property
+    def statuses(self) -> tuple[int, ...]:
+        return self.status  # type: ignore[return-value]
 
 
 @dataclass(frozen=True)
@@ -94,8 +104,9 @@ def _parse_test(raw: Any, index: int) -> SuiteTest:
     if not operation_id:
         raise ValueError(f"Test {test_id} is missing operationId")
     expect_raw = raw.get("expect") or {}
+    raw_status = expect_raw.get("status", 200)
     expect = Expectation(
-        status=int(expect_raw.get("status", 200)),
+        status=tuple(raw_status) if isinstance(raw_status, list) else int(raw_status),
         schema=expect_raw.get("schema"),
         fields=dict(expect_raw.get("fields") or {}),
         nonempty=tuple(expect_raw.get("nonempty") or ()),

@@ -107,7 +107,7 @@ def test_runner_skips_unauthorized_endpoints(respx_mock: respx.MockRouter):
         return_value=httpx.Response(404, json={"message": "missing"})
     )
     client = VerkadaClient("test-key", base_url="https://api.verkada.com")
-    runner = SuiteRunner(client, spec)
+    runner = SuiteRunner(client, spec, not_found_retry_delays=(0, 0))
     runner.variables["user_id"] = "u1"
     suite = Suite(
         name="core",
@@ -125,3 +125,81 @@ def test_runner_skips_unauthorized_endpoints(respx_mock: respx.MockRouter):
     report = runner.run([suite])
     assert report.failed == 1
     assert report.results[0].http_status == 404
+
+
+def test_runner_accepts_any_expected_status():
+    # Create access level documents 200 and 201 and returns 201 live;
+    # delete profile photo documents 200 and 204 and returns 204 live.
+    spec = OpenApiSpec.load()
+    responses = iter(
+        [
+            httpx.Response(200, json={"token": "tok"}),
+            httpx.Response(
+                201,
+                json={
+                    "access_level_id": "lvl-1",
+                    "name": "vatest-level",
+                    "access_groups": [],
+                    "sites": ["site-1"],
+                    "doors": ["door-1"],
+                    "access_schedule_events": [],
+                    "last_updated_at": 1797884781,
+                },
+            ),
+        ]
+    )
+    runner = _runner(spec, httpx.MockTransport(lambda request: next(responses)))
+    suite = Suite(
+        name="access",
+        description="",
+        path=Path("access.yaml"),
+        tests=(
+            SuiteTest(
+                id="create-access-level",
+                operation_id="postAccessLevelView",
+                json={"name": "vatest-level"},
+                expect=Expectation(status=(200, 201), schema="AccessLevelResponseV1"),
+                capture={"access_level_id": "$.access_level_id"},
+            ),
+        ),
+    )
+    report = runner.run([suite])
+    assert report.ok
+    assert runner.variables["access_level_id"] == "lvl-1"
+
+
+def test_runner_retries_get_404_until_new_user_appears():
+    spec = OpenApiSpec.load()
+    calls = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(request.url.path)
+        if request.url.path == "/token":
+            return httpx.Response(200, json={"token": "tok"})
+        if calls.count("/access/v1/access_users/user") < 3:
+            return httpx.Response(404, json={"message": "No access user found."})
+        return httpx.Response(200, json={"user_id": "u1"})
+
+    client = VerkadaClient(
+        "test-key",
+        base_url="https://api.verkada.com",
+        transport=httpx.MockTransport(handler),
+    )
+    runner = SuiteRunner(client, spec, not_found_retry_delays=(0, 0, 0))
+    runner.variables["user_id"] = "u1"
+    suite = Suite(
+        name="access",
+        description="",
+        path=Path("access.yaml"),
+        tests=(
+            SuiteTest(
+                id="get-access-user",
+                operation_id="getAccessUserViewV1",
+                query={"user_id": "${user_id}"},
+                expect=Expectation(status=200),
+            ),
+        ),
+    )
+    report = runner.run([suite])
+    assert report.ok
+    assert calls.count("/access/v1/access_users/user") == 3

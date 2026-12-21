@@ -72,11 +72,13 @@ class SuiteRunner:
         include_destructive: bool = False,
         include_cleanup: bool = True,
         fixtures_dir: Path | None = None,
+        not_found_retry_delays: tuple[float, ...] = (1.0, 2.0, 3.0, 5.0, 8.0),
     ) -> None:
         self.client = client
         self.spec = spec
         self.include_destructive = include_destructive
         self.include_cleanup = include_cleanup
+        self.not_found_retry_delays = not_found_retry_delays
         self.fixtures_dir = fixtures_dir or (PACKAGE_ROOT / "fixtures")
         self.variables = builtin_variables()
 
@@ -128,6 +130,26 @@ class SuiteRunner:
                 files=files,
                 authenticate=authenticate,
             )
+            # A just-created user can 404 on the access-user read endpoints
+            # for a few seconds. Retry GETs that expect success so that
+            # provisioning lag does not read as an endpoint failure.
+            for delay in self.not_found_retry_delays:
+                if not (
+                    operation.method == "GET"
+                    and response.status_code == 404
+                    and 404 not in test.expect.statuses
+                    and all(200 <= code < 300 for code in test.expect.statuses)
+                ):
+                    break
+                time.sleep(delay)
+                response = self.client.request(
+                    operation.method,
+                    path,
+                    params=params,
+                    json=json_body,
+                    files=files,
+                    authenticate=authenticate,
+                )
         except VerkadaApiError as exc:
             result.status = "failed"
             result.http_status = exc.status_code
@@ -138,7 +160,7 @@ class SuiteRunner:
         result.elapsed_ms = response.elapsed_ms
         if (
             response.status_code in {401, 403}
-            and test.expect.status == 200
+            and all(200 <= code < 300 for code in test.expect.statuses)
             and not operation.uses_api_key_auth
         ):
             result.status = "skipped"
@@ -201,13 +223,14 @@ class SuiteRunner:
         response: ApiResponse,
     ) -> None:
         expect = test.expect
-        if response.status_code != expect.status:
+        if response.status_code not in expect.statuses:
+            wanted = " or ".join(str(code) for code in expect.statuses)
             raise AssertionError(
-                f"expected HTTP {expect.status}, got {response.status_code}: {response.data!r}"
+                f"expected HTTP {wanted}, got {response.status_code}: {response.data!r}"
             )
 
         payload = response.data
-        schema_name = expect.schema or operation.response_schema_ref(expect.status)
+        schema_name = expect.schema or operation.response_schema_ref(response.status_code)
         if schema_name and isinstance(payload, (dict, list)):
             validate_schema(self.spec, schema_name, payload)
 

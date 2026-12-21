@@ -320,8 +320,6 @@ tests:
     files:
       file: profile.jpg
     skip_if_missing: [user_id]
-    optional: true
-    notes: Generated JPEGs are often rejected by photo quality checks.
     expect:
       status: 200
 
@@ -330,7 +328,6 @@ tests:
     query:
       user_id: "${user_id}"
     skip_if_missing: [user_id]
-    optional: true
     expect:
       status: 200
 
@@ -343,7 +340,6 @@ tests:
     files:
       file: profile.jpg
     skip_if_missing: [user_id]
-    optional: true
     expect:
       status: 200
 
@@ -352,7 +348,6 @@ tests:
     path:
       user_id: "${user_id}"
     skip_if_missing: [user_id]
-    optional: true
     expect:
       status: 200
 
@@ -361,10 +356,9 @@ tests:
     path:
       user_id: "${user_id}"
     skip_if_missing: [user_id]
-    optional: true
     cleanup: true
     expect:
-      status: 200
+      status: [200, 204]
 
   - id: delete-profile-photo-v1
     operationId: deleteProfilePhotoViewV1
@@ -419,14 +413,14 @@ tests:
       name: "${test_level_name}"
       access_groups:
         - "${group_id}"
-      sites: []
-      doors: []
+      sites:
+        - "${site_id}"
+      doors:
+        - "${door_id}"
       access_schedule_events: []
-    skip_if_missing: [group_id]
-    optional: true
-    notes: Some orgs reject empty door/site lists; treat that as skip rather than suite failure.
+    skip_if_missing: [group_id, site_id, door_id]
     expect:
-      status: 200
+      status: [200, 201]
       schema: AccessLevelResponseV1
     capture:
       access_level_id: $.access_level_id
@@ -439,10 +433,12 @@ tests:
       name: "${test_level_name}-updated"
       access_groups:
         - "${group_id}"
-      sites: []
-      doors: []
+      sites:
+        - "${site_id}"
+      doors:
+        - "${door_id}"
       access_schedule_events: []
-    skip_if_missing: [access_level_id, group_id]
+    skip_if_missing: [access_level_id, group_id, site_id, door_id]
     expect:
       status: 200
       schema: AccessLevelResponseV1
@@ -459,7 +455,7 @@ tests:
       end_time: "17:00"
     skip_if_missing: [access_level_id]
     expect:
-      status: 200
+      status: [200, 201]
       schema: AccessScheduleEventResponseV1
     capture:
       schedule_event_id:
@@ -498,7 +494,7 @@ tests:
     skip_if_missing: [access_level_id, schedule_event_id]
     cleanup: true
     expect:
-      status: 200
+      status: [200, 204]
 
   - id: delete-access-level
     operationId: deleteAccessLevelDetailView
@@ -507,7 +503,7 @@ tests:
     skip_if_missing: [access_level_id]
     cleanup: true
     expect:
-      status: 200
+      status: [200, 204]
 
   - id: list-exception-calendars
     operationId: getAccessDoorExceptionCalendarsViewV1
@@ -519,8 +515,10 @@ tests:
     operationId: postAccessDoorExceptionCalendarsViewV1
     json:
       name: "${test_calendar_name}"
-      doors: []
+      doors:
+        - "${door_id}"
       exceptions: []
+    skip_if_missing: [door_id]
     expect:
       status: 200
       schema: DoorExceptionCalendarV1
@@ -545,8 +543,9 @@ tests:
       calendar_id: "${calendar_id}"
     json:
       name: "${test_calendar_name}-updated"
-      doors: []
-    skip_if_missing: [calendar_id]
+      doors:
+        - "${door_id}"
+    skip_if_missing: [calendar_id, door_id]
     expect:
       status: 200
       schema: DoorExceptionCalendarV1
@@ -740,7 +739,7 @@ tests:
     optional: true
     notes: Requires a high-quality face photo.
     expect:
-      status: 200
+      status: [200, 201]
 
   - id: face-unlock-upload-photo
     operationId: postFaceUnlockUploadPhotoUserViewV2
@@ -751,7 +750,7 @@ tests:
     skip_if_missing: [user_id]
     optional: true
     expect:
-      status: 200
+      status: [200, 201]
 
   - id: face-unlock-invite
     operationId: postFaceUnlockInviteUserViewV2
@@ -763,7 +762,7 @@ tests:
     destructive: true
     notes: Sends a mobile enrollment email.
     expect:
-      status: 200
+      status: [200, 201]
 
   - id: disable-face-unlock
     operationId: deleteFaceUnlockDisableUserViewV2
@@ -784,7 +783,7 @@ tests:
     skip_if_missing: [external_id]
     optional: true
     expect:
-      status: 200
+      status: [200, 201]
 
   - id: face-unlock-upload-photo-external
     operationId: postFaceUnlockUploadPhotoExternalUserViewV2
@@ -795,7 +794,7 @@ tests:
     skip_if_missing: [external_id]
     optional: true
     expect:
-      status: 200
+      status: [200, 201]
 
   - id: face-unlock-invite-external
     operationId: postFaceUnlockInviteExternalUserViewV2
@@ -806,7 +805,7 @@ tests:
     skip_if_missing: [external_id]
     destructive: true
     expect:
-      status: 200
+      status: [200, 201]
 
   - id: disable-face-unlock-external
     operationId: deleteFaceUnlockDisableExternalUserViewV2
