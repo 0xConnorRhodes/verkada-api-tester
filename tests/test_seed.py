@@ -1,4 +1,4 @@
-from verkada_api_test.seed import random_user
+from verkada_api_tester.seed import random_user
 
 CREATE_USER_FIELDS = {
     "company_name",
@@ -33,8 +33,8 @@ def test_random_users_are_deterministic_per_index():
 
 
 def test_seed_uses_pykada_core_client(monkeypatch):
-    from verkada_api_test.config import resolve_target
-    from verkada_api_test import seed as seed_mod
+    from verkada_api_tester.config import resolve_target
+    from verkada_api_tester import seed as seed_mod
 
     created_payloads = []
 

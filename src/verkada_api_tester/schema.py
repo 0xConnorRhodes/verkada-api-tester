@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from verkada_api_test.spec import OpenApiSpec
+from verkada_api_tester.spec import OpenApiSpec
 
 
 @dataclass(frozen=True)

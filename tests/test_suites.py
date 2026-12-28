@@ -1,5 +1,5 @@
-from verkada_api_test.spec import OpenApiSpec
-from verkada_api_test.suite import assert_suite_matches_spec, load_suites
+from verkada_api_tester.spec import OpenApiSpec
+from verkada_api_tester.suite import assert_suite_matches_spec, load_suites
 
 
 CORE_OPS = {
@@ -62,7 +62,7 @@ def test_access_suite_attaches_levels_and_calendars_to_a_door():
 
 def test_profile_photo_fixture_is_a_large_enough_jpeg():
     # The API rejects a 1x1 JPEG as an invalid profile photo.
-    from verkada_api_test.spec import PACKAGE_ROOT
+    from verkada_api_tester.spec import PACKAGE_ROOT
 
     data = (PACKAGE_ROOT / "fixtures" / "profile.jpg").read_bytes()
     assert data[:2] == b"\xff\xd8"

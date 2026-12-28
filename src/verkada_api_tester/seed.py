@@ -7,7 +7,7 @@ import random
 import time
 from typing import Any
 
-from verkada_api_test.config import ApiTarget, resolve_target
+from verkada_api_tester.config import ApiTarget, resolve_target
 
 FIRST_NAMES = [
     "Avery", "Blake", "Cameron", "Dana", "Ellis", "Finley", "Gray", "Harper",

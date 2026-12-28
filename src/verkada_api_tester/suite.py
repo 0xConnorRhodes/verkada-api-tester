@@ -8,7 +8,7 @@ from typing import Any
 
 import yaml
 
-from verkada_api_test.spec import OpenApiSpec, PACKAGE_ROOT
+from verkada_api_tester.spec import OpenApiSpec, PACKAGE_ROOT
 
 DEFAULT_SUITES_DIR = PACKAGE_ROOT / "suites"
 

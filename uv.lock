@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = ">=3.12"
 
 [[package]]
@@ -401,7 +401,7 @@ wheels = [
 ]
 
 [[package]]
-name = "verkada-api-test"
+name = "verkada-api-tester"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [

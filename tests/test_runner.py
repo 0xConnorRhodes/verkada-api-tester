@@ -3,10 +3,10 @@ from pathlib import Path
 import httpx
 import respx
 
-from verkada_api_test.client import VerkadaClient
-from verkada_api_test.runner import SuiteRunner
-from verkada_api_test.spec import OpenApiSpec
-from verkada_api_test.suite import Expectation, Suite, SuiteTest
+from verkada_api_tester.client import VerkadaClient
+from verkada_api_tester.runner import SuiteRunner
+from verkada_api_tester.spec import OpenApiSpec
+from verkada_api_tester.suite import Expectation, Suite, SuiteTest
 
 
 def _runner(spec: OpenApiSpec, transport: httpx.MockTransport) -> SuiteRunner:

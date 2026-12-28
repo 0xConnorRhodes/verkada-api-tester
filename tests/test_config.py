@@ -1,4 +1,4 @@
-from verkada_api_test.config import GOV_BASE_URL, REGIONS, resolve_target
+from verkada_api_tester.config import GOV_BASE_URL, REGIONS, resolve_target
 
 
 def test_default_region_is_us_commercial():

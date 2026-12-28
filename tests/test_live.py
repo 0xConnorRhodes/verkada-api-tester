@@ -6,11 +6,11 @@ import os
 
 import pytest
 
-from verkada_api_test.client import VerkadaClient, discover_target
-from verkada_api_test.config import resolve_target
-from verkada_api_test.runner import SuiteRunner
-from verkada_api_test.spec import OpenApiSpec
-from verkada_api_test.suite import assert_suite_matches_spec, load_suites
+from verkada_api_tester.client import VerkadaClient, discover_target
+from verkada_api_tester.config import resolve_target
+from verkada_api_tester.runner import SuiteRunner
+from verkada_api_tester.spec import OpenApiSpec
+from verkada_api_tester.suite import assert_suite_matches_spec, load_suites
 
 pytestmark = pytest.mark.live
 

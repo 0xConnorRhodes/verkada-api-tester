@@ -10,7 +10,7 @@ from typing import Any
 
 import httpx
 
-from verkada_api_test.config import (
+from verkada_api_tester.config import (
     REGION_PROBE_ORDER,
     REGIONS,
     ApiTarget,

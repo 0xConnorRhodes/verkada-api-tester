@@ -1,4 +1,6 @@
-# Verkada API test
+# Verkada API tester
+
+Renamed from verkada-api-test on 2026-12-28. The old `verkada-api-test` command still works as an alias.
 
 Declarative functional tests for the Verkada public API. You name the endpoints to exercise, pass an API key, and the runner checks that each call succeeds, matches the OpenAPI schema, and returns the data the docs describe.
 
@@ -16,19 +18,19 @@ Copy `env.example` to `.env` and set `VERKADA_API_KEY`. The CLI also accepts `--
 
 ```bash
 # Core + Access Control (default)
-uv run verkada-api-test run
+uv run verkada-api-tester run
 
 # One suite
-uv run verkada-api-test run --suite core
-uv run verkada-api-test run --suite access
+uv run verkada-api-tester run --suite core
+uv run verkada-api-tester run --suite access
 
 # GovCloud
-uv run verkada-api-test run --region gov
+uv run verkada-api-tester run --region gov
 # or
-uv run verkada-api-test run --base-url https://api.verkadagov.com
+uv run verkada-api-tester run --base-url https://api.verkadagov.com
 
 # Door unlock, scenario activate/release, Pass invites, face-unlock emails
-uv run verkada-api-test run --include-destructive
+uv run verkada-api-tester run --include-destructive
 ```
 
 Offline unit tests (no API key):
@@ -85,8 +87,8 @@ Built-in variables include `run_id`, `unix_now`, `test_external_id`, `entry_code
 List what the spec and suites know about:
 
 ```bash
-uv run verkada-api-test list-endpoints
-uv run verkada-api-test list-suites
+uv run verkada-api-tester list-endpoints
+uv run verkada-api-tester list-suites
 ```
 
 The OpenAPI document is vendored at `specs/openapi.json` (fetched from `https://api.verkada.com/admin/openapi/openapi.json`).
@@ -97,8 +99,8 @@ After the suites pass on an empty-ish org, you can create 1,000 random Access us
 
 ```bash
 uv sync --extra seed --group dev
-uv run verkada-api-test seed-users --count 1000
-uv run verkada-api-test run --suite core --suite access
+uv run verkada-api-tester seed-users --count 1000
+uv run verkada-api-tester run --suite core --suite access
 ```
 
 Users are tagged with external IDs like `vatest-bulk-<timestamp>-0001` so they are easy to find later. Creation is throttled to stay under the 300 requests/minute org limit.

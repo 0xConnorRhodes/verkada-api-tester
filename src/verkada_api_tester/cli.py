@@ -9,11 +9,11 @@ from pathlib import Path
 
 import click
 
-from verkada_api_test.client import VerkadaClient, discover_target
-from verkada_api_test.config import REGIONS, resolve_target
-from verkada_api_test.runner import RunReport, SuiteRunner
-from verkada_api_test.spec import OpenApiSpec
-from verkada_api_test.suite import assert_suite_matches_spec, load_suites
+from verkada_api_tester.client import VerkadaClient, discover_target
+from verkada_api_tester.config import REGIONS, resolve_target
+from verkada_api_tester.runner import RunReport, SuiteRunner
+from verkada_api_tester.spec import OpenApiSpec
+from verkada_api_tester.suite import assert_suite_matches_spec, load_suites
 
 
 def _load_dotenv() -> None:
@@ -166,7 +166,7 @@ def seed_users(
     prefix: str,
     output: Path,
 ) -> None:
-    from verkada_api_test.seed import seed_access_users
+    from verkada_api_tester.seed import seed_access_users
 
     if region or base_url:
         target = resolve_target(region=region, base_url=base_url)

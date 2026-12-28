@@ -1,7 +1,7 @@
 import pytest
 
-from verkada_api_test.schema import SchemaError, validate_schema
-from verkada_api_test.spec import OpenApiSpec
+from verkada_api_tester.schema import SchemaError, validate_schema
+from verkada_api_tester.spec import OpenApiSpec
 
 
 @pytest.fixture

@@ -1,4 +1,4 @@
-from verkada_api_test.client import VerkadaClient, VerkadaApiError
+from verkada_api_tester.client import VerkadaClient, VerkadaApiError
 import httpx
 import pytest
 
@@ -33,7 +33,7 @@ def test_authenticated_request_uses_token_and_retries_429():
 
 
 def test_discover_target_picks_gov_when_commercial_rejects(respx_mock):
-    from verkada_api_test.client import discover_target
+    from verkada_api_tester.client import discover_target
 
     respx_mock.post("https://api.verkada.com/token").mock(
         return_value=httpx.Response(409, json={"message": "Authentication error"})

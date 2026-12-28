@@ -1,4 +1,4 @@
-from verkada_api_test.spec import OpenApiSpec
+from verkada_api_tester.spec import OpenApiSpec
 
 
 def test_spec_loads_and_indexes_token_login():

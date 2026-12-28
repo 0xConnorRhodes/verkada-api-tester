@@ -8,12 +8,12 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from verkada_api_test.client import ApiResponse, VerkadaClient, VerkadaApiError
-from verkada_api_test.extract import ExtractError, extract
-from verkada_api_test.interpolate import UnresolvedVariable, interpolate, missing_variables
-from verkada_api_test.schema import SchemaError, validate_schema
-from verkada_api_test.spec import OpenApiSpec, Operation
-from verkada_api_test.suite import Expectation, Suite, SuiteTest
+from verkada_api_tester.client import ApiResponse, VerkadaClient, VerkadaApiError
+from verkada_api_tester.extract import ExtractError, extract
+from verkada_api_tester.interpolate import UnresolvedVariable, interpolate, missing_variables
+from verkada_api_tester.schema import SchemaError, validate_schema
+from verkada_api_tester.spec import OpenApiSpec, Operation
+from verkada_api_tester.suite import Expectation, Suite, SuiteTest
 
 PACKAGE_ROOT = Path(__file__).resolve().parents[2]
 

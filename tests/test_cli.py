@@ -1,6 +1,6 @@
 from click.testing import CliRunner
 
-from verkada_api_test.cli import main
+from verkada_api_tester.cli import main
 
 
 def test_list_endpoints_includes_token_and_access_users():

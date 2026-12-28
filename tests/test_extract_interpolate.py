@@ -1,7 +1,7 @@
 import pytest
 
-from verkada_api_test.extract import ExtractError, extract
-from verkada_api_test.interpolate import UnresolvedVariable, interpolate, missing_variables
+from verkada_api_tester.extract import ExtractError, extract
+from verkada_api_tester.interpolate import UnresolvedVariable, interpolate, missing_variables
 
 
 def test_extract_nested_and_index():
