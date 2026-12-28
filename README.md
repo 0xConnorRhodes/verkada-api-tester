@@ -1,8 +1,6 @@
 # Verkada API tester
 
-Renamed from verkada-api-test on 2026-12-28. The old `verkada-api-test` command still works as an alias.
-
-Declarative functional tests for the Verkada public API. You name the endpoints to exercise, pass an API key, and the runner checks that each call succeeds, matches the OpenAPI schema, and returns the data the docs describe.
+Functional tests for the Verkada public API. Tests are YAML files. Each test names an endpoint from the OpenAPI spec. The runner calls the endpoint with your API key. It checks the status code, the response schema, and the fields the spec documents.
 
 Commercial orgs use `https://api.verkada.com` (or `api.eu`, `api.au`, `api.oh`). GovCloud orgs use `https://api.verkadagov.com`.
 
@@ -33,28 +31,30 @@ uv run verkada-api-tester run --base-url https://api.verkadagov.com
 uv run verkada-api-tester run --include-destructive
 ```
 
-Offline unit tests (no API key):
+Offline unit tests. No API key needed:
 
 ```bash
 uv run pytest
 ```
 
-Live API tests (same suites as the CLI):
+Live API tests. These run the same suites as the CLI:
 
 ```bash
 uv run pytest -m live
 ```
 
-## What the bundled suites cover
+## Suites
 
 | Suite | Endpoints |
 |---|---|
 | `core` | `POST /token`, Core user CRUD, audit logs |
-| `access` | Access users, groups, credentials, doors, access levels, exception calendars, scenarios, access events, profile photos. Door unlock / scenario activate / Pass invite / face-unlock invite are marked `destructive` and skipped unless you pass `--include-destructive`. |
+| `access` | Access users, groups, credentials, doors, access levels, exception calendars, scenarios, access events, profile photos |
 
-Write tests create a throwaway user/group/calendar named `vatest-*` and delete them at the end of the run.
+Door unlock, scenario activate, Pass invite, and face-unlock invite are marked `destructive`. The runner skips them unless you pass `--include-destructive`.
 
-## Writing a suite
+Write tests create a user, group, and calendar named `vatest-*`. The runner deletes them at the end of the run.
+
+## Write a suite
 
 Add a YAML file under `suites/`. Each test names an OpenAPI `operationId`:
 
@@ -72,30 +72,31 @@ tests:
       token: $.token
 ```
 
-Useful keys:
+Keys:
 
-- `query`, `path`, `json`, `files` - request inputs. `${variable}` is interpolated.
-- `expect.status` / `expect.schema` / `expect.fields` / `expect.nonempty` / `expect.min_items`. `expect.status` also takes a list, for operations that document more than one success status, such as `status: [200, 201]`.
-- A `GET` that expects success and returns 404 is retried for a few seconds, because a just-created user can lag on the access-user read endpoints.
-- `capture` - JSON paths (`$.user_id` or a list of fallbacks) stored for later tests
-- `skip_if_missing` - skip when a captured value is absent (for example no doors in the org)
-- `destructive` - skipped unless `--include-destructive`
-- `optional` - failures become skips (used for face-unlock quality checks)
+- `query`, `path`, `json`, `files`: request inputs. `${variable}` is replaced before the call.
+- `expect.status`, `expect.schema`, `expect.fields`, `expect.nonempty`, `expect.min_items`: what the response must match. `expect.status` also takes a list, for operations that document more than one success status, such as `status: [200, 201]`.
+- `capture`: JSON paths (`$.user_id`, or a list of fallbacks) saved for later tests.
+- `skip_if_missing`: skip the test when a captured value is absent, for example when the org has no doors.
+- `destructive`: the runner skips the test unless you pass `--include-destructive`.
+- `optional`: a failure counts as a skip. The face-unlock quality checks use this.
 
-Built-in variables include `run_id`, `unix_now`, `test_external_id`, `entry_code`, `card_number`, `license_plate`, and `mfa_code`.
+A `GET` that should succeed and returns 404 is retried for a few seconds. A user created in one test can take a few seconds to appear on the access-user read endpoints.
 
-List what the spec and suites know about:
+Built-in variables: `run_id`, `unix_now`, `test_external_id`, `entry_code`, `card_number`, `license_plate`, `mfa_code`.
+
+List the endpoints and suites the spec and the YAML files define:
 
 ```bash
 uv run verkada-api-tester list-endpoints
 uv run verkada-api-tester list-suites
 ```
 
-The OpenAPI document is vendored at `specs/openapi.json` (fetched from `https://api.verkada.com/admin/openapi/openapi.json`).
+The OpenAPI spec is vendored at `specs/openapi.json`. It came from `https://api.verkada.com/admin/openapi/openapi.json`.
 
-## Seed a large org, then retest
+## Seed an org
 
-After the suites pass on an empty-ish org, you can create 1,000 random Access users (every Core create-user field populated) with [pykada](https://pypi.org/project/pykada/1.1.3/):
+The seed command creates random Access users with every Core create-user field populated. It uses [pykada](https://pypi.org/project/pykada/1.1.3/). Run the suites again after seeding to test against a populated org.
 
 ```bash
 uv sync --extra seed --group dev
@@ -103,7 +104,7 @@ uv run verkada-api-tester seed-users --count 1000
 uv run verkada-api-tester run --suite core --suite access
 ```
 
-Users are tagged with external IDs like `vatest-bulk-<timestamp>-0001` so they are easy to find later. Creation is throttled to stay under the 300 requests/minute org limit.
+External IDs look like `vatest-bulk-<timestamp>-0001`, so seeded users are easy to find later. Creation is throttled to stay under the org limit of 300 requests per minute.
 
 ## Regions
 
@@ -115,4 +116,4 @@ Users are tagged with external IDs like `vatest-bulk-<timestamp>-0001` so they a
 | `au` | `https://api.au.verkada.com` |
 | `gov` | `https://api.verkadagov.com` |
 
-If `--region` and `--base-url` are omitted, the CLI probes commercial and GovCloud token endpoints until the key is accepted.
+With no `--region` and no `--base-url`, the CLI probes the commercial and GovCloud token endpoints until the key is accepted.

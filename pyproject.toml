@@ -19,7 +19,6 @@ seed = [
 
 [project.scripts]
 verkada-api-tester = "verkada_api_tester.cli:main"
-***REMOVED***
 
 [build-system]
 requires = ["hatchling"]
