@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# run-checks: the push gate for this repo, and the on-demand check
+# entry. Run it by hand for a full check, or let git run it (the
+# global pre-push hook on the maintainer's machines invokes it with
+# git's ref-update lines, and it then scans exactly the commits a
+# push would add).
+#
+# It runs this repo's offline tests first, then delegates to the
+# central public gate: the checks themselves (the secrets scan, the
+# forbidden private strings, the people and notes leak checks, the
+# commit message and identity rules, the never-tracked-files audit)
+# are defined once, centrally, and are read live at check time, so a
+# new forbidden string blocks pushes here without any change to this
+# repo. Fail closed: no uv, no central checkout, no gate, no push.
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+
+if ! command -v uv >/dev/null 2>&1; then
+  echo "run-checks: FAIL: uv is not on PATH; the test suite cannot run" >&2
+  exit 1
+fi
+
+uv run --group dev pytest -q
+
+root="$(pwd)"
+gate="$HOME/code/home/checks/check-public-gate"
+if [ ! -x "$gate" ]; then
+  echo "run-checks: FAIL: the central check suite is missing at $gate" >&2
+  echo "run-checks: the push stays blocked until that checkout exists" >&2
+  exit 1
+fi
+
+if [ $# -gt 0 ]; then
+  exec "$gate" --repo verkada-api-tester --repo-dir "$root" --stdin
+fi
+exec "$gate" --repo verkada-api-tester --repo-dir "$root"
